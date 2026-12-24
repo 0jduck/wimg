@@ -9,6 +9,21 @@
 
 static int gap = 20;
 
+// ---- focus ----
+void focus(Display *display, XEvent event, Client *clients) {
+  // failsafe
+  if (clients == NULL) return;
+  // find window
+  int found;
+  Window window = event.xbutton.window;
+  Client *n = clients;
+  while (n->next != NULL && !found) {
+    if (window == n->window) found = 1;
+    else n = n->next;
+  }
+  // focus
+  XSetInputFocus(display, window, RevertToPointerRoot, CurrentTime);
+}
 // ---- map ----
 void map(Display *display, Client *client, int scrolled) {
   XMoveResizeWindow(display, client->window, client->x + scrolled, client->y, client->width, client->height);
@@ -66,9 +81,19 @@ Client *make(Display *display, XEvent *event, Client *clients, int scrolled) {
   client->window = window;
   client->x = gap;
   client->y = gap;
-  client->width = DisplayWidth(display, screen) - (gap*2);
-  client->height = DisplayHeight(display, screen) - (gap*2);
   client->next = NULL;
+  // size
+  XWindowAttributes attr;
+  XGetWindowAttributes(display, window, &attr);
+  int width = DisplayWidth(display, screen) - (gap*2);
+  if (attr.width > width) client->width = width;
+  else client->width = attr.width;
+  int height = DisplayHeight(display, screen) - (gap*2);
+  if (attr.height > height) client->height = height;
+  else {
+    client->height = attr.height;
+    client->y = (DisplayHeight(display, screen) - attr.height) / 2;
+  }
   // offset & append
   if (clients==NULL) clients = client;
   else {
@@ -79,6 +104,7 @@ Client *make(Display *display, XEvent *event, Client *clients, int scrolled) {
   }
   // finish
   map(display, client, scrolled);
+  XGrabButton(display, AnyButton, AnyModifier, window, 0, ButtonPressMask, GrabModeSync, GrabModeAsync, None, None);
   return clients;
 }
 

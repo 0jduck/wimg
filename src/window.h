@@ -11,6 +11,7 @@ typedef struct Client {
 } Client;
 
 
+void focus(Display *display, XEvent event, Client *clients);
 void remap(Display *display, Client *clients, int offset);
 int offset(Display *display, Client *clients, int X, int scrolled);
 Client *make(Display *display, XEvent *event, Client *clients, int offset);

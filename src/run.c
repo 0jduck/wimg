@@ -41,8 +41,8 @@ void run(Display *display, Window root) {
   while (1) {
     XNextEvent(display, &event);
     switch (event.type) {
+      // keys
       case KeyPress:
-        printf("Key %u pressed with %u\n", event.xkey.keycode, event.xkey.state);
         if (event.xkey.keycode == enter && event.xkey.state & Mod1Mask) {
           char *argv[] = {"kitty", NULL};
           luanch(argv);
@@ -56,17 +56,32 @@ void run(Display *display, Window root) {
         break;
       case KeyRelease:
         break;
+      // button
       case ButtonPress:
-        printf("Mouse click\n");
+        focus(display, event, clients);
+        printf("Focused %lu\n", event.xbutton.window);
+        XAllowEvents(display, AsyncPointer, CurrentTime);
         break;
-      case MapRequest:
-        clients = make(display, &event, clients, scrrolled);
+      // window
+      case CreateNotify: // window made
         break;
-      case DestroyNotify:
+      case DestroyNotify: // window unmade
         if (clients==NULL) break;
         clients = destroy(display, &event, clients, &scrrolled);
         remap(display, clients, scrrolled);
         break;
+      case UnmapNotify: // window unhidden
+        break;
+      case MapNotify: // window hidden
+        break;
+      case MapRequest: // window request
+        clients = make(display, &event, clients, scrrolled);
+        break;
+      case ConfigureNotify: // window changed
+        break;
+      case ConfigureRequest: // window wants change
+        break;
+      // defualt
       default:
         printf("Unkown event: %d\n", event.type);
         break;
